@@ -25,27 +25,35 @@ function M.Create(page, options)
         end,
     })
 
-    page:AddText(L.Get("general.styleButtonsLabel"))
-
     page:AddText("")
     page:AddSimpleButton(L.Get("general.combatStyleNames.necromancy"), function(self, _)
         events.playerData.combatStyle = 'necromancy'
+        settings.Set("generalSettings.automaticSwapping", "static")
+        options.dynamicGaugeSetting:SetSelectedValue("static")
         settings.Set('playerState.combatStyle', 'necromancy')
     end, { inline = true})
     page:AddSimpleButton(L.Get("general.combatStyleNames.magic"), function(self, _)
         events.playerData.combatStyle = 'magic'
+        settings.Set("generalSettings.automaticSwapping", "static")
+        options.dynamicGaugeSetting:SetSelectedValue("static")
         settings.Set('playerState.combatStyle', 'magic')
     end, { inline = true})
     page:AddSimpleButton(L.Get("general.combatStyleNames.melee"), function(self, _)
         events.playerData.combatStyle = 'melee'
+        settings.Set("generalSettings.automaticSwapping", "static")
+        options.dynamicGaugeSetting:SetSelectedValue("static")
         settings.Set('playerState.combatStyle', 'melee')
     end, { inline = true})
     page:AddSimpleButton(L.Get("general.combatStyleNames.ranged"), function(self, _)
         events.playerData.combatStyle = 'ranged'
+        settings.Set("generalSettings.automaticSwapping", "static")
+        options.dynamicGaugeSetting:SetSelectedValue("static")
         settings.Set('playerState.combatStyle', 'ranged')
     end, { inline = true})
     page:AddSimpleButton(L.Get("general.combatStyleNames.all"), function(self, _)
         events.playerData.combatStyle = 'all'
+        settings.Set("generalSettings.automaticSwapping", "static")
+        options.dynamicGaugeSetting:SetSelectedValue("static")
         settings.Set('playerState.combatStyle', 'all')
     end, { inline = true})
 
@@ -88,6 +96,77 @@ function M.Create(page, options)
         onChange = function(_, _, text)
             settings.Set("generalSettings.readyText", text)
         end
+    })
+
+    page:AddText({
+        text = L.Get("general.fontSizeLabels.small"),
+    })
+    
+    page:AddComboBox({
+        entries = {
+            { label = L.Get("9pt Outline"), id = 1 },
+            { label = L.Get("9pt Regular"), id = 2 },
+            { label = L.Get("11pt Outline"), id = 3 },
+            { label = L.Get("11pt Shadow"), id = 4 },
+            { label = L.Get("13pt Outline"), id = 5 },
+            { label = L.Get("21pt Outline"), id = 6 },
+            { label = L.Get("21pt Shadow"), id = 7 },
+            { label = L.Get("30pt Bold"), id = 8 },
+            { label = L.Get("40pt Bold"), id = 9 },
+        },
+        selectedID = tonumber(settings.Get("fontSizes.smallFontId")) or 1,
+        onChange = function(_, id, label)
+            settings.Set("fontSizes.smallFont", label)
+            settings.Set("fontSizes.smallFontId", id)
+        end,
+    })
+
+    page:AddText({
+        text = L.Get("general.fontSizeLabels.medium"),
+    })
+
+    page:AddComboBox({
+        entries = {
+            { label = L.Get("9pt Outline"), id = 1 },
+            { label = L.Get("9pt Regular"), id = 2 },
+            { label = L.Get("11pt Outline"), id = 3 },
+            { label = L.Get("11pt Shadow"), id = 4 },
+            { label = L.Get("13pt Outline"), id = 5 },
+            { label = L.Get("21pt Outline"), id = 6 },
+            { label = L.Get("21pt Shadow"), id = 7 },
+            { label = L.Get("30pt Bold"), id = 8 },
+            { label = L.Get("40pt Bold"), id = 9 },
+        },
+        selectedID = tonumber(settings.Get("fontSizes.mediumFontId")) or 1,
+        onChange = function(_, id, label)
+            settings.Set("fontSizes.mediumFont", label)
+            settings.Set("fontSizes.mediumFontId", id)
+            log(settings.Get("fontSizes.mediumFontId"))
+            log(settings.Get("fontSizes.mediumFont"))
+        end,
+    })
+
+    page:AddText({
+        text = L.Get("general.fontSizeLabels.large"),
+    })
+
+    page:AddComboBox({
+        entries = {
+            { label = L.Get("9pt Outline"), id = 1 },
+            { label = L.Get("9pt Regular"), id = 2 },
+            { label = L.Get("11pt Outline"), id = 3 },
+            { label = L.Get("11pt Shadow"), id = 4 },
+            { label = L.Get("13pt Outline"), id = 5 },
+            { label = L.Get("21pt Outline"), id = 6 },
+            { label = L.Get("21pt Shadow"), id = 7 },
+            { label = L.Get("30pt Bold"), id = 8 },
+            { label = L.Get("40pt Bold"), id = 9 },
+        },
+        selectedID = tonumber(settings.Get("fontSizes.largeFontId")) or 1,
+        onChange = function(_, id, label)
+            settings.Set("fontSizes.largeFont", label)
+            settings.Set("fontSizes.largeFontId", id)
+        end,
     })
 
 
@@ -220,6 +299,42 @@ function M.Create(page, options)
 
     page:AddTitle(L.Get("general.positionSettingsTitle"))
 
+    page:AddText({
+        text = L.Get("general.retinaMonitor.label"),
+    })
+
+    page:AddText({
+        text = "",
+        inline = false,
+    })
+
+    options.retinaMonitorSetting = page:AddRadioButton({
+        { text = L.Get("general.retinaMonitor.oneX"), value = "1" },
+        { text = L.Get("general.retinaMonitor.twoX"), value = "2" },
+        { text = L.Get("general.retinaMonitor.fourX"), value = "4" },
+    }, {
+        selectedValue = settings.Get("generalSettings.retinaMonitor"),
+        inline = true,
+
+        onChange = function(_, value)
+            settings.Set("generalSettings.retinaMonitor", value)
+        end,
+    })
+
+    page:AddText({
+        text = L.Get("general.scaleLabel"),
+    })
+
+    page:AddSlider({
+        min = 1.0,
+        max = 4.0,
+        value = settings.Get("generalSettings.scale") or 1.0,
+        step = 0.2,
+        onChange = function(_, value)
+            settings.Set("generalSettings.scale", value)
+        end,
+    })
+
     page:AddCheckboxButton({
         {
             text = L.Get("general.lockPositionLabel"),
@@ -253,10 +368,22 @@ function M.Create(page, options)
     page:AddText(L.Get("general.lockPositionHelp"))
 
     -- TODO: Allow users to reset their settings
-    -- page:AddTitle("Restore Default Settings")
-    -- page:AddSimpleButton(id.Sprite.CHAT_V2_FILTERS_ON_8, function()
-    -- settings.Reset()
-    -- end)
+    page:AddTitle(L.Get("general.restoreDefaultSettings"))
+    page:AddText(L.Get("general.restoreDefaultSettingsHelp"))
+    page:AddSimpleButton(id.Sprite.CHAT_V2_FILTERS_ON_8, function()
+        settings.Reset()
+        -- TODO: Add a confirmation to this when PrettyUI is updated
+        -- Confirm.new({
+        --     title = L.Get("general.confirmTitle"),
+        --     body = L.Get("general.confirmRestoreDefaultSettings"),
+        --     cancelLabel = L.Get("general.confirmCancelLabel"),
+        --     confirmLabel = L.Get("general.confirmConfirmLabel")
+        -- }, {
+        --     onConfirm = function()
+        --         settings.Reset()
+        --     end,
+        -- })
+    end)
 
 end
 

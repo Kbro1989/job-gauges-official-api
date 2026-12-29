@@ -8,6 +8,18 @@ local localization = {
                 ranged = "Ranged",
                 all = "All",
             },
+            fontSizeLabels = {
+                small = "Font 1",
+                medium = "Font 2",
+                large = "Font 3",
+            },
+            scaleLabel = "Adjust Scale - Requires a disable & re-enable to complete the process<br>You will need to use Advanced Positioning to readjust component positions",
+            retinaMonitor = {
+                label = "HiDPI / Retina Monitor users may need to select 2x or 4x to compensate for the higher pixel density of their monitors.",
+                oneX = "1x",
+                twoX = "2x",
+                fourX = "4x"
+            },
             gaugeSettingsTitle = "Job Gauge Settings",
             dynamicSwappingLabel = "Dynamically swap active style gauge using...",
             dynamicSwappingOptions = {
@@ -15,7 +27,6 @@ local localization = {
                 equippedMainhandWeapon = "Equipped Mainhand Weapon",
                 setItMyself = "I'll set it myself"
             },
-            styleButtonsLabel = "If you chose 'I'll set it myself', set your active gauge using the below buttons",
             displaySettingsTitle = "Display Settings",
             hideInCombatLabel = "Hide the gauges while out of combat or banking",
             hideInCombatOptions = {
@@ -64,7 +75,13 @@ local localization = {
             positionSettingsTitle = "Position Settings",
             lockPositionLabel = "Lock Position - Prevents repositioning",
             componentEditingLabel = "Advanced Positioning - Allow moving individual components",
-            lockPositionHelp = "Hold Shift+Ctrl to reposition <br>(While hovering a component if using Advanced Positioning)"
+            lockPositionHelp = "Hold Shift+Ctrl to reposition <br>(While hovering a component if using Advanced Positioning)",
+            restoreDefaultSettings = "Restore Default Settings",
+            restoreDefaultSettingsHelp = "After clicking the below button - disable & re-enable Job Gauges to complete the process",
+            confirmTitle = "Reset Settings",
+            confirmRestoreDefaultSettings = "After clicking 'Confirm' you will need to disable & re-enable Job Gauges for the reset to be complete.",
+            confirmCancelLabel = "Cancel",
+            confirmConfirmLabel = "Confirm",
         },
         necromancy = {
             gaugeComponentsTitle = "Necromancy Gauge Components",
@@ -91,7 +108,10 @@ local localization = {
                 activeSpell = "Show Active Spell",
                 runicCharge = "Show Runic Charge",
                 tsunami = "Show Tsunami",
-                sunshine = "Show Sunshine"
+                sunshine = "Show Sunshine",
+                bloodTithe = "Show Blood Tithe (Exsanguinate Stacks)",
+                glacialEmbrace = "Show Glacial Embrace (Incite Fear Stacks)",
+                essenceCorruption = "Show Essence Corruption (Roar of Awakening Passive Stacks)"
             },
             spellTrackingColoursTitle = "Spell Tracking Colours",
             expiringFlash = {
@@ -137,6 +157,7 @@ local localization = {
             shadowImbued = "Show Shadow Imbued (Imbue: Shadows)",
             deathsSwiftness = "Show Death's Swiftness",
             perfectEquilibrium = "Show Perfect Equilibrium",
+            perfectEquilibriumStacks = "Show Perfect Equilibrium Stacks",
             guthixianRunes = "Show Guthixian Runes",
             guthixianRuneLabel = "Guthixian Rune for Perfect Equilibrium Stacks",
             guthixianRunesColoursTitle = "Guthixian Runes Colours",
@@ -161,6 +182,19 @@ local localization = {
                 magic = "Magie",
                 melee = "Nahkampf",
                 ranged = "Fernkampf",
+                all = "Alle",
+            },
+            fontSizeLabels = {
+                small = "Schrift 1",
+                medium = "Schrift 2",
+                large = "Schrift 3",
+            },
+            scaleLabel = "Skalierung anpassen – zum Übernehmen deaktivieren und erneut aktivieren<br>Die Komponentenpositionen müssen anschließend über die erweiterte Positionierung neu angepasst werden",
+            retinaMonitor = {
+                label = "Nutzer von HiDPI-/Retina-Monitoren müssen möglicherweise 2x oder 4x auswählen, um die höhere Pixeldichte auszugleichen.",
+                oneX = "1x",
+                twoX = "2x",
+                fourX = "4x",
             },
             gaugeSettingsTitle = "Job-Gauge-Einstellungen",
             dynamicSwappingLabel = "Aktive Stil-Gauge dynamisch wechseln anhand von...",
@@ -169,7 +203,6 @@ local localization = {
                 equippedMainhandWeapon = "Ausgerüstete Haupthandwaffe",
                 setItMyself = "Ich lege sie selbst fest"
             },
-            styleButtonsLabel = "Wenn du „Ich lege sie selbst fest“ gewählt hast, lege deine aktive Gauge mit den folgenden Schaltflächen fest",
             displaySettingsTitle = "Anzeigeeinstellungen",
             hideInCombatLabel = "Gauges außerhalb des Kampfes oder beim Bankieren ausblenden",
             hideInCombatOptions = {
@@ -179,9 +212,11 @@ local localization = {
             displayTimeAsLabel = "Genaue Zeit anzeigen oder auf die nächste Sekunde aufrunden?",
             displayTimeAsOptions = {
                 preciseTime = "Genaue Zeit (16,8)",
-                nearestSecond = "Nächste Sekunde (17)"
+                nearestSecond = "Aufgerundet (17)",
+                preciseTicks = "Spiel-Ticks (28)"
             },
             readyTextLabel = "„Bereit“-Text ändern (leer lassen, um ihn auszublenden)",
+            readyTextPlaceholder = "Bereit-Text",
             colourSettingsTitle = "Farbeinstellungen",
             durationText = {
                 label = "Text für verbleibende Dauer / Stapel",
@@ -207,9 +242,22 @@ local localization = {
                 windowTitle = "Fähigkeitsschatten",
                 acceptButton = "Farbe festlegen",
             },
+            backdropColour = {
+                label = "Hintergrundfarbe",
+                tooltip = "Farbe des Fähigkeits-Hintergrunds auswählen",
+                windowTitle = "Fähigkeitshintergrund",
+                acceptButton = "Farbe festlegen",
+            },
             positionSettingsTitle = "Positionseinstellungen",
             lockPositionLabel = "Position sperren",
-            lockPositionHelp = "Halte Umschalt+Strg gedrückt, während die Position entsperrt ist, um deine Gauges neu zu positionieren"
+            componentEditingLabel = "Erweiterte Positionierung – einzelne Komponenten verschieben",
+            lockPositionHelp = "Halte Umschalt+Strg gedrückt, um die Position neu festzulegen <br>(bei aktivierter erweiterter Positionierung über einer Komponente)",
+            restoreDefaultSettings = "Standardeinstellungen wiederherstellen",
+            restoreDefaultSettingsHelp = "Klicke auf die Schaltfläche unten und deaktiviere und aktiviere Job Gauges erneut, um den Vorgang abzuschließen.",
+            confirmTitle = "Einstellungen zurücksetzen",
+            confirmRestoreDefaultSettings = "Nach einem Klick auf „Bestätigen“ musst du Job Gauges deaktivieren und erneut aktivieren, damit das Zurücksetzen abgeschlossen wird.",
+            confirmCancelLabel = "Abbrechen",
+            confirmConfirmLabel = "Bestätigen",
         },
         necromancy = {
             gaugeComponentsTitle = "Komponenten der Nekromantie-Gauge",
@@ -236,7 +284,10 @@ local localization = {
                 activeSpell = "Aktiven Zauber anzeigen",
                 runicCharge = "Runic Charge anzeigen",
                 tsunami = "Tsunami anzeigen",
-                sunshine = "Sunshine anzeigen"
+                sunshine = "Sunshine anzeigen",
+                bloodTithe = "Blutzoll (Exsanguinate-Aufladungen) anzeigen",
+                glacialEmbrace = "Gletscherumarmung (Incite-Fear-Aufladungen) anzeigen",
+                essenceCorruption = "Essenzverderbnis (Roar-of-Awakening-Passivaufladungen) anzeigen",
             },
             spellTrackingColoursTitle = "Farben der Zauberverfolgung",
             expiringFlash = {
@@ -282,7 +333,9 @@ local localization = {
             shadowImbued = "Shadow Imbued anzeigen (Imbue: Shadows)",
             deathsSwiftness = "Death's Swiftness anzeigen",
             perfectEquilibrium = "Perfect Equilibrium anzeigen",
+            perfectEquilibriumStacks = "Perfekte-Gleichgewichts-Aufladungen anzeigen",
             guthixianRuneLabel = "Guthixian-Rune für Perfect-Equilibrium-Stapel",
+            guthixianRunes = "Guthixian-Runen anzeigen",
             guthixianRunesColoursTitle = "Farben der Guthixian-Runen",
             activeColours = {
                 label = "Aktive Farbe & aktiver Schatten",
@@ -305,6 +358,19 @@ local localization = {
                 magic = "Magia",
                 melee = "Combate Corpo a Corpo",
                 ranged = "Combate à Distância",
+                all = "Todos",
+            },
+            fontSizeLabels = {
+                small = "Fonte 1",
+                medium = "Fonte 2",
+                large = "Fonte 3",
+            },
+            scaleLabel = "Ajustar escala – é necessário desativar e reativar para concluir o processo<br>Será necessário reajustar as posições dos componentes usando o Posicionamento Avançado",
+            retinaMonitor = {
+                label = "Usuários de monitores HiDPI / Retina talvez precisem selecionar 2x ou 4x para compensar a maior densidade de pixels do monitor.",
+                oneX = "1x",
+                twoX = "2x",
+                fourX = "4x",
             },
             gaugeSettingsTitle = "Configurações da Interface de Combate",
             dynamicSwappingLabel = "Alternar dinamicamente a interface de estilo ativa usando...",
@@ -313,7 +379,6 @@ local localization = {
                 equippedMainhandWeapon = "Arma de mão principal equipada",
                 setItMyself = "Vou defini-la manualmente"
             },
-            styleButtonsLabel = "Se você escolheu 'Vou defini-la manualmente', defina sua interface ativa usando os botões abaixo",
             displaySettingsTitle = "Configurações de Exibição",
             hideInCombatLabel = "Ocultar as interfaces fora de combate ou ao usar o banco",
             hideInCombatOptions = {
@@ -323,9 +388,11 @@ local localization = {
             displayTimeAsLabel = "Mostrar o tempo preciso ou arredondar para o segundo mais próximo?",
             displayTimeAsOptions = {
                 preciseTime = "Tempo Preciso (16,8)",
-                nearestSecond = "Segundo Mais Próximo (17)"
+                nearestSecond = "Arredondado (17)",
+                preciseTicks = "Ticks do Jogo (28)"
             },
             readyTextLabel = "Alterar o texto 'Pronto' (deixe em branco para ocultar)",
+            readyTextPlaceholder = "Texto de pronto",
             colourSettingsTitle = "Configurações de Cores",
             durationText = {
                 label = "Texto de Duração Restante / Pilhas",
@@ -351,9 +418,23 @@ local localization = {
                 windowTitle = "Sombra do Recurso",
                 acceptButton = "Definir Cor",
             },
+            backdropColour = {
+                label = "Cor do Fundo",
+                tooltip = "Escolha a cor do fundo dos recursos",
+                windowTitle = "Fundo do Recurso",
+                acceptButton = "Definir Cor",
+            },
             positionSettingsTitle = "Configurações de Posição",
             lockPositionLabel = "Bloquear Posição",
-            lockPositionHelp = "Mantenha Shift+Ctrl pressionado enquanto a posição estiver desbloqueada para reposicionar suas interfaces"
+            componentEditingLabel = "Posicionamento Avançado - Permitir mover componentes individualmente",
+            lockPositionHelp = "Mantenha Shift+Ctrl pressionado para reposicionar <br>(sobre um componente, se o Posicionamento Avançado estiver ativado)",
+            restoreDefaultSettings = "Restaurar configurações padrão",
+            restoreDefaultSettingsHelp = "Após clicar no botão abaixo, desative e reative o Job Gauges para concluir o processo.",
+            confirmTitle = "Redefinir configurações",
+            confirmRestoreDefaultSettings = "Após clicar em “Confirmar”, será necessário desativar e reativar o Job Gauges para concluir a redefinição.",
+            confirmCancelLabel = "Cancelar",
+            confirmConfirmLabel = "Confirmar",
+
         },
         necromancy = {
             gaugeComponentsTitle = "Componentes da Interface de Necromancia",
@@ -380,7 +461,10 @@ local localization = {
                 activeSpell = "Mostrar Feitiço Ativo",
                 runicCharge = "Mostrar Carga Rúnica",
                 tsunami = "Mostrar Tsunami",
-                sunshine = "Mostrar Sunshine"
+                sunshine = "Mostrar Sunshine",
+                bloodTithe = "Mostrar Dízimo de Sangue (acúmulos de Exsanguinate)",
+                glacialEmbrace = "Mostrar Abraço Glacial (acúmulos de Incite Fear)",
+                essenceCorruption = "Mostrar Corrupção da Essência (acúmulos passivos de Roar of Awakening)",
             },
             spellTrackingColoursTitle = "Cores de Rastreamento de Feitiços",
             expiringFlash = {
@@ -426,7 +510,9 @@ local localization = {
             shadowImbued = "Mostrar Shadow Imbued (Imbue: Shadows)",
             deathsSwiftness = "Mostrar Rapidez da Morte",
             perfectEquilibrium = "Mostrar Perfect Equilibrium",
+            perfectEquilibriumStacks = "Mostrar acúmulos de Equilíbrio Perfeito",
             guthixianRuneLabel = "Runa Guthixian para as Pilhas de Perfect Equilibrium",
+            guthixianRunes = "Mostrar Runas Guthixian",
             guthixianRunesColoursTitle = "Cores das Runas Guthixian",
             activeColours = {
                 label = "Cor Ativa & Sombra Ativa",
@@ -449,6 +535,19 @@ local localization = {
                 magic = "Magie",
                 melee = "Combat rapproché",
                 ranged = "Combat à distance",
+                all = "Toutes",
+            },
+            fontSizeLabels = {
+                small = "Police 1",
+                medium = "Police 2",
+                large = "Police 3",
+            },
+            scaleLabel = "Ajuster l’échelle – désactivez puis réactivez pour terminer le processus<br>Vous devrez réajuster la position des composants à l’aide du positionnement avancé",
+            retinaMonitor = {
+                label = "Les utilisateurs d’un écran HiDPI / Retina devront peut-être sélectionner 2x ou 4x pour compenser la densité de pixels plus élevée de leur écran.",
+                oneX = "1x",
+                twoX = "2x",
+                fourX = "4x",
             },
             gaugeSettingsTitle = "Paramètres de la jauge de combat",
             dynamicSwappingLabel = "Changer dynamiquement de jauge de style active selon...",
@@ -457,7 +556,6 @@ local localization = {
                 equippedMainhandWeapon = "Arme principale équipée",
                 setItMyself = "Je la définirai moi-même"
             },
-            styleButtonsLabel = "Si vous avez choisi « Je la définirai moi-même », définissez votre jauge active à l'aide des boutons ci-dessous",
             displaySettingsTitle = "Paramètres d'affichage",
             hideInCombatLabel = "Masquer les jauges hors combat ou lors de l'utilisation de la banque",
             hideInCombatOptions = {
@@ -467,9 +565,11 @@ local localization = {
             displayTimeAsLabel = "Afficher le temps précis ou arrondir à la seconde la plus proche ?",
             displayTimeAsOptions = {
                 preciseTime = "Temps précis (16,8)",
-                nearestSecond = "Seconde la plus proche (17)"
+                nearestSecond = "Arrondi (17)",
+                preciseTicks = "Ticks de jeu (28)"
             },
             readyTextLabel = "Modifier le texte « Prêt » (laisser vide pour le masquer)",
+            readyTextPlaceholder = "Texte « Prêt »",
             colourSettingsTitle = "Paramètres de couleur",
             durationText = {
                 label = "Texte de durée restante / cumuls",
@@ -495,9 +595,22 @@ local localization = {
                 windowTitle = "Ombre des capacités",
                 acceptButton = "Définir la couleur",
             },
+            backdropColour = {
+                label = "Couleur de l'arrière-plan",
+                tooltip = "Choisissez la couleur de l'arrière-plan des capacités",
+                windowTitle = "Arrière-plan des capacités",
+                acceptButton = "Définir la couleur",
+            },
             positionSettingsTitle = "Paramètres de position",
             lockPositionLabel = "Verrouiller la position",
-            lockPositionHelp = "Maintenez Maj+Ctrl enfoncées lorsque la position est déverrouillée pour repositionner vos jauges"
+            componentEditingLabel = "Positionnement avancé – déplacer les composants individuellement",
+            lockPositionHelp = "Maintenez Maj+Ctrl pour repositionner <br>(en survolant un composant si le positionnement avancé est activé)",
+            restoreDefaultSettings = "Restaurer les paramètres par défaut",
+            restoreDefaultSettingsHelp = "Après avoir cliqué sur le bouton ci-dessous, désactivez puis réactivez Job Gauges pour terminer le processus.",
+            confirmTitle = "Réinitialiser les paramètres",
+            confirmRestoreDefaultSettings = "Après avoir cliqué sur « Confirmer », désactivez puis réactivez Job Gauges pour terminer la réinitialisation.",
+            confirmCancelLabel = "Annuler",
+            confirmConfirmLabel = "Confirmer",
         },
         necromancy = {
             gaugeComponentsTitle = "Composants de la jauge de Nécromancie",
@@ -524,7 +637,10 @@ local localization = {
                 activeSpell = "Afficher le sort actif",
                 runicCharge = "Afficher Charge runique",
                 tsunami = "Afficher Tsunami",
-                sunshine = "Afficher Sunshine"
+                sunshine = "Afficher Sunshine",
+                bloodTithe = "Afficher la Dîme de sang (charges d’Exsanguinate)",
+                glacialEmbrace = "Afficher l’Étreinte glaciaire (charges d’Incite Fear)",
+                essenceCorruption = "Afficher la Corruption de l’essence (charges passives de Roar of Awakening)",
             },
             spellTrackingColoursTitle = "Couleurs du suivi des sorts",
             expiringFlash = {
@@ -573,7 +689,9 @@ local localization = {
             shadowImbued = "Afficher Shadow Imbued (Imbue: Shadows)",
             deathsSwiftness = "Afficher Death's Swiftness",
             perfectEquilibrium = "Afficher Perfect Equilibrium",
+            perfectEquilibriumStacks = "Afficher les charges d’Équilibre parfait",
             guthixianRuneLabel = "Rune Guthixian pour les cumuls de Perfect Equilibrium",
+            guthixianRunes = "Afficher les runes Guthixian",
             guthixianRunesColoursTitle = "Couleurs des runes Guthixian",
             activeColours = {
                 label = "Couleur active & ombre active",

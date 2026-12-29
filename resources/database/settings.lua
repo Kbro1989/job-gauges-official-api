@@ -8,7 +8,14 @@ local defaults = {
         combatStyle = nil,
         activeSpell = nil,
     },
-
+    fontSizes = {
+        smallFont = "9pt Outline",
+        smallFontId = 1,
+        mediumFont = "11pt Outline",
+        mediumFontId = 1,
+        largeFont = "13pt Outline",
+        largeFontId = 1
+    },
     fontColours = {
         durationText = "0xFFFFFFFF",
         expiringText = "0xF30B0BFF",
@@ -35,6 +42,7 @@ local defaults = {
     generalSettings = {
         positionLocked = false,
         componentEditing = false,
+        retinaMonitor = 1, -- Values: 1:1x ; 2:2x ; 4:4x
         automaticSwapping = "mainhand",
         hideOutOfCombat = "always-visible",
         displayTimeAs = "nearest-second",
@@ -124,11 +132,8 @@ local defaults = {
             ["show-tsunami"] = true,
             ["show-sunshine"] = true,
             ["show-blood-tithe"] = true,
-            ["show-blood-tithe-text"] = true,
             ["show-incite-fear"] = true,
-            ["show-incite-fear-text"] = true,
             ["show-essence-corruption"] = true,
-            ["show-essence-corruption-text"] = true,
         },
         offsetPosition = {
             x = 0,
@@ -169,7 +174,7 @@ local defaults = {
             },
             essenceCorruption = {
                 x = -55,
-                y = 95,
+                y = 105,
             }
         }
     },
@@ -183,6 +188,7 @@ local defaults = {
             ["show-shadow-imbued"] = true,
             ["show-deaths-swiftness"] = true,
             ["show-perfect-equilibrium"] = true,
+            ["show-perfect-equilibrium-stacks"] = true,
             ["show-guthixian-runes"] = true,
         },
         offsetPosition = {

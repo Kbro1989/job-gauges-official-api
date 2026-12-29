@@ -21,7 +21,8 @@ local M = {}
 -- Then everything gets individual functions to update their state `update__ComponentName()`.
 -- There is a block to reposition everything at once: `set__ComponentPosition()`.
 
-local function colourToVector4(colour)
+local function colourToVector4(colour, fallback)
+    if colour == nil then colour = fallback end
     local colour = tonumber(colour)
     local r = math.floor(colour / 0x1000000) % 0x100
     local g = math.floor(colour / 0x10000) % 0x100
@@ -45,6 +46,7 @@ local OFFSET_POSITION_X = settings.Get("generalSettings.offsetPosition.x")
 local OFFSET_POSITION_Y = settings.Get("generalSettings.offsetPosition.y")
 local POSITION_LOCKED = settings.Get("generalSettings.positionLocked")
 local COMPONENT_EDITING = settings.Get("generalSettings.componentEditing")
+local RETINA_MONITOR = settings.Get("generalSettings.retinaMonitor") or 1
 local isDraggingOverlay = false
 local overlayMouseCapture = nil
 local draggedComponent = nil
@@ -69,35 +71,66 @@ local RUNE_LAYOUT = settings.Get("rangedSettings.componentPositions.RUNE_LAYOUT"
 local READY_TEXT = tostring(settings.Get("generalSettings.readyText"))
 local SPRITE_READY_TEXT = tostring(settings.Get("generalSettings.spriteReadyText"))
 local DISPLAY_TIME_AS = settings.Get("generalSettings.displayTimeAs")
-local UI_SCALE = settings.Get("generalSettings.scale")
+local UI_SCALE = settings.Get("generalSettings.scale") or 1
 
-local LARGE_FONT = id.Font.NOTO_SANS_13PT_BOLD_OUTLINE
-local MEDIUM_FONT = id.Font.NOTO_SANS_11PT_BOLD_OUTLINE
-local SMALL_FONT = id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
+local supportedFonts = {
+    ["9pt Outline"] = id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE,
+    ["9pt Regular"] = id.Font.NOTO_SANS_09PT_REGULAR_SHADOW,
+    ["11pt Outline"] = id.Font.NOTO_SANS_11PT_BOLD_OUTLINE,
+    ["11pt Shadow"] = id.Font.NOTO_SANS_11PT_BOLD_SHADOW,
+    ["13pt Outline"] = id.Font.NOTO_SANS_13PT_BOLD_OUTLINE,
+    ["21pt Outline"] = id.Font.NOTO_SANS_21PT_BOLD_OUTLINE,
+    ["21pt Shadow"] = id.Font.NOTO_SANS_21PT_BOLD_SHADOW,
+    ["30pt Bold"] = id.Font.NOTOSANS_BOLD_30,
+    ["40pt Bold"] = id.Font.NOTOSANS_BOLD_40
+}
 
-local FONT_COLOUR = colourToVector4(settings.Get("fontColours.durationText"))
-local COOLDOWN_COLOUR = colourToVector4(settings.Get("fontColours.cooldownText"))
-local EXPIRING_COLOUR = colourToVector4(settings.Get("fontColours.expiringText"))
-local READY_COLOUR = colourToVector4(settings.Get("fontColours.readyText"))
+local smallFontSetting = settings.Get("fontSizes.smallFont")
+local mediumFontSetting = settings.Get("fontSizes.mediumFont")
+local largeFontSetting = settings.Get("fontSizes.largeFont")
+
+local SMALL_FONT = supportedFonts[smallFontSetting]
+    or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
+
+local MEDIUM_FONT = supportedFonts[mediumFontSetting]
+    or id.Font.NOTO_SANS_11PT_BOLD_OUTLINE
+
+local LARGE_FONT = supportedFonts[largeFontSetting]
+    or id.Font.NOTO_SANS_13PT_BOLD_OUTLINE
+
+local FONT_COLOUR = colourToVector4(settings.Get("fontColours.durationText"), "0xFFFFFFFF")
+local COOLDOWN_COLOUR = colourToVector4(settings.Get("fontColours.cooldownText"), "0xFFFFFFFF")
+local EXPIRING_COLOUR = colourToVector4(settings.Get("fontColours.expiringText"), "0xF30B0BFF")
+local READY_COLOUR = colourToVector4(settings.Get("fontColours.readyText"), "0xFFFFFFFF")
 
 local SELECTED_GUTHIXIAN_RUNE = settings.Get("rangedSettings.selectedGuthixianRune")
 
 local SHOW_RUNES = settings.Get("rangedSettings.componentVisibility")["show-guthixian-runes"]
-local ACTIVE_RUNE_COLOUR = colourToVector4(settings.Get("uiColours.runeColours.active"))
-local ACTIVE_RUNE_SHADOW_COLOUR = colourToVector4(settings.Get("uiColours.runeColours.activeShadow"))
-local INACTIVE_RUNE_COLOUR = colourToVector4(settings.Get("uiColours.runeColours.inactive"))
-local INACTIVE_RUNE_SHADOW_COLOUR = colourToVector4(settings.Get("uiColours.runeColours.inactiveShadow"))
+local ACTIVE_RUNE_COLOUR = colourToVector4(settings.Get("uiColours.runeColours.active"), "0x70FF00FF")
+local ACTIVE_RUNE_SHADOW_COLOUR = colourToVector4(settings.Get("uiColours.runeColours.activeShadow"), "0x100101FF")
+local INACTIVE_RUNE_COLOUR = colourToVector4(settings.Get("uiColours.runeColours.inactive"), "0x050012FF")
+local INACTIVE_RUNE_SHADOW_COLOUR = colourToVector4(settings.Get("uiColours.runeColours.inactiveShadow"), "0xC1BDAC89")
 
 local RUNE_SHADOW_OFFSET = 1
 
-local BACKDROP_COLOUR = colourToVector4(settings.Get("uiColours.backdropColour"))
-local BLOOD_TITHE_COLOUR = colourToVector4(settings.Get("uiColours.barColours.bloodTitheBar"))
-local INCITE_FEAR_COLOUR = colourToVector4(settings.Get("uiColours.barColours.inciteFearBar"))
-local ESSENCE_CORRUPTION_COLOUR = colourToVector4(settings.Get("uiColours.barColours.essenceCorruptionBar"))
+local BACKDROP_COLOUR = colourToVector4(settings.Get("uiColours.backdropColour"), "0xFFFFFF00")
+local BLOOD_TITHE_COLOUR = colourToVector4(settings.Get("uiColours.barColours.bloodTitheBar"), "0xF30B0BFF")
+local INCITE_FEAR_COLOUR = colourToVector4(settings.Get("uiColours.barColours.inciteFearBar"), "0x16D6E5FF")
+local ESSENCE_CORRUPTION_COLOUR = colourToVector4(settings.Get("uiColours.barColours.essenceCorruptionBar"), "0x16A127FF")
 
 local AMMO_ID = 53 -- Headless Arrow by default if no ammo is detected
 local AMMO_NAME = ''
 local AMMO_DISPLAY_NAME = nil
+
+local function scaleToFactor(number)
+    return math.floor(number * UI_SCALE )
+end
+
+-- Convert captured mouse coordinates to the coordinate system
+-- used by the gauge positions.
+local function mouseToUI(number)
+    return math.floor(number / RETINA_MONITOR)
+end
 
 local function snapToGrid(value, gridSize)
     return math.floor(value / gridSize + 0.5) * gridSize
@@ -142,7 +175,7 @@ end
 
 local function updateBOLGLetters(stacks, perfectEquilibriumActive)
 
-    local gameArea = ui.Interfaces:GetComponent(id.Component.TOPLEVEL_V2__GAME_AREA)
+    local gameArea = ui.Interfaces:GetComponent(id.Component.TOPLEVEL_V2__PLUGIN_BUILD_LAYER_TOP)
     if not gameArea then
     log("Can't find game area")
     return
@@ -207,7 +240,7 @@ local function updateBOLGLetters(stacks, perfectEquilibriumActive)
             shadow.sprite = runeSprite
             sprite.sprite = runeSprite
 
-            local x = runeLayout.x_offset + position.x + OFFSET_POSITION_X
+            local x = scaleToFactor(runeLayout.x_offset) + position.x + OFFSET_POSITION_X
             local y = position.y + OFFSET_POSITION_Y
 
             shadow:SetPos(
@@ -216,8 +249,8 @@ local function updateBOLGLetters(stacks, perfectEquilibriumActive)
             )
 
             shadow:SetSize(
-                runeLayout.size.width,
-                runeLayout.size.height
+                scaleToFactor(runeLayout.size.width),
+                scaleToFactor(runeLayout.size.height)
             )
 
             sprite:SetPos(
@@ -226,8 +259,8 @@ local function updateBOLGLetters(stacks, perfectEquilibriumActive)
             )
 
             sprite:SetSize(
-                runeLayout.size.width,
-                runeLayout.size.height
+                scaleToFactor(runeLayout.size.width),
+                scaleToFactor(runeLayout.size.height)
             )
 
             if i <= stacks then
@@ -250,7 +283,7 @@ local function updateBOLGLetters(stacks, perfectEquilibriumActive)
 end
 
 
-local ABILITY_SHADOW_COLOUR = colourToVector4(settings.Get("uiColours.shadowColour"))
+local ABILITY_SHADOW_COLOUR = colourToVector4(settings.Get("uiColours.shadowColour"), "0x111111DD")
 local ABILITY_SHADOW_SIZE = 42
 local ABILITY_SHADOW_OFFSET = -1
 local abilityShadows = {}
@@ -268,13 +301,9 @@ local function ticksToSeconds(ticks)
     end
 end
 
-local function scaleToFactor(number)
-    return math.floor(number * UI_SCALE )
-end
-
 local function createGaugeLayer(parent)
     local layer = ui.Layer.new(parent)
-    layer:SetSize(600, 600, 1.0, 1.0)
+    layer:SetSize(scaleToFactor(600), scaleToFactor(600), 1.0, 1.0)
     return layer
 end
 
@@ -315,10 +344,10 @@ local function createAbilityIndicator(parent, position)
 
     local text = ui.Text.new(layer)
     text:SetPos(
-        math.floor(position.x + 8 + OFFSET_POSITION_X),
-        math.floor(position.y + 14 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(8) + OFFSET_POSITION_X),
+        math.floor(position.y + scaleToFactor(14) + OFFSET_POSITION_Y)
     )
-    text:SetSize(22, 15)
+    text:SetSize(scaleToFactor(22), scaleToFactor(15))
     text:MoveToFront()
     text.content = ""
     text.font = LARGE_FONT
@@ -375,10 +404,10 @@ local function createAbilitySpriteIndicator(parent, position)
 
     local text = ui.Text.new(layer)
     text:SetPos(
-        math.floor(position.x + 16 + OFFSET_POSITION_X),
-        math.floor(position.y + 4 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(16) + OFFSET_POSITION_X),
+        math.floor(position.y + scaleToFactor(4) + OFFSET_POSITION_Y)
     )
-    text:SetSize(22, 15)
+    text:SetSize(scaleToFactor(22), scaleToFactor(15))
     text:MoveToFront()
     text.content = ""
     text.font = MEDIUM_FONT
@@ -433,13 +462,13 @@ local function createSpriteIndicator(parent, position, width, height)
 
     local text = ui.Text.new(layer)
     text:SetPos(
-        math.floor(position.x + 1 + OFFSET_POSITION_X),
-        math.floor(position.y + 4 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(1) + OFFSET_POSITION_X),
+        math.floor(position.y + scaleToFactor(4) + OFFSET_POSITION_Y)
     )
-    text:SetSize(22, 15)
+    text:SetSize(scaleToFactor(22), scaleToFactor(15))
     text:MoveToFront()
     text.content = ""
-    text.font = SMALL_FONT
+    text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
     text.colour = FONT_COLOUR
     text.isShadowed = true
     text.alignHorizontal = ui.AlignMode.CENTRE
@@ -460,8 +489,8 @@ local function createObjectSpriteIndicator(parent, position, width, height)
 
     local backdrop = ui.Rectangle.new(layer)
     backdrop:SetPos(
-        math.floor(position.x + OFFSET_POSITION_X),
-        math.floor(position.y + OFFSET_POSITION_Y)
+        math.floor(scaleToFactor(position.x) + OFFSET_POSITION_X),
+        math.floor(scaleToFactor(position.y) + OFFSET_POSITION_Y)
     )
     backdrop:SetSize(scaleToFactor(width), scaleToFactor(height))
     backdrop.colour = BACKDROP_COLOUR
@@ -471,8 +500,8 @@ local function createObjectSpriteIndicator(parent, position, width, height)
 
     local sprite = ui.Sprite.new(layer)   
     sprite:SetPos(
-        math.floor(position.x + OFFSET_POSITION_X + 5),
-        math.floor(position.y + OFFSET_POSITION_Y + 2)
+        math.floor(scaleToFactor(position.x) + OFFSET_POSITION_X + scaleToFactor(5)),
+        math.floor(scaleToFactor(position.y) + OFFSET_POSITION_Y + scaleToFactor(2))
     )
 
     sprite:SetSize(
@@ -483,13 +512,13 @@ local function createObjectSpriteIndicator(parent, position, width, height)
 
     local text = ui.Text.new(layer)
     text:SetPos(
-        math.floor(position.x + 8 + OFFSET_POSITION_X),
-        math.floor(position.y + 12 + OFFSET_POSITION_Y)
+        math.floor(scaleToFactor(position.x) + scaleToFactor(8) + OFFSET_POSITION_X),
+        math.floor(scaleToFactor(position.y) + scaleToFactor(12) + OFFSET_POSITION_Y)
     )
-    text:SetSize(22, 15)
+    text:SetSize(scaleToFactor(22), scaleToFactor(15))
     text:MoveToFront()
     text.content = AMMO_DISPLAY_NAME or AMMO_NAME
-    text.font = SMALL_FONT
+    text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
     text.colour = FONT_COLOUR
     text.isShadowed = true
     text.alignHorizontal = ui.AlignMode.CENTRE
@@ -499,7 +528,12 @@ local function createObjectSpriteIndicator(parent, position, width, height)
     local wornObj = worn:GetSlot(14)
 
     if not wornObj or not wornObj.obj then
-        return nil
+        return {
+            layer = layer,
+            backdrop = backdrop,
+            sprite = sprite,
+            text = text
+        }
     end
 
     local equipped = wornObj.obj
@@ -520,7 +554,7 @@ local function createObjectSpriteIndicator(parent, position, width, height)
         if wornObj.obj.configName:find("ARROW", 1, true) then
             sprite:SetAssociatedObject(events.playerData.ranged.activeAmmo.id + 4)
         elseif wornObj.obj.configName:find("BOLT", 1, true) then
-            sprite:SetAssociatedObject(events.playerData.ranged.activeAmmo.id + 0)
+            sprite:SetAssociatedObject(events.playerData.ranged.activeAmmo.id)
         elseif wornObj.obj.configName:find("QUIVER", 1, true) then
             sprite:SetAssociatedObject(events.playerData.ranged.quiverAmmo.id)
         end
@@ -547,8 +581,8 @@ local function setObjectSpriteIndicatorPosition(indicator, position)
     )
 
     indicator.text:SetPos(
-        math.floor(position.x + 8 + OFFSET_POSITION_X),
-        math.floor(position.y + 14 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(8) + OFFSET_POSITION_X),
+        math.floor(position.y + scaleToFactor(14) + OFFSET_POSITION_Y)
     )
 
 end
@@ -556,7 +590,7 @@ end
 local magicUpkeepBars = {}
 local function createMagicUpkeepIndicator(parent, position, name)
     local layer = ui.Layer.new(parent)
-    layer:SetSize(90, 24, 1.0, 1.0)
+    layer:SetSize(scaleToFactor(90), scaleToFactor(24), 1.0, 1.0)
 
     local backdrop = ui.Rectangle.new(layer)
     backdrop:SetPos(
@@ -571,26 +605,26 @@ local function createMagicUpkeepIndicator(parent, position, name)
 
     local text = ui.Text.new(layer)
     text:SetPos(
-        math.floor(position.x + 9 + OFFSET_POSITION_X),
-        math.floor(position.y - 4 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(9) + OFFSET_POSITION_X),
+        math.floor(position.y - scaleToFactor(4) + OFFSET_POSITION_Y)
     )
-    text:SetSize(28, 16)
+    text:SetSize(scaleToFactor(28), scaleToFactor(16))
     text.content = ""
-    text.font = SMALL_FONT
+    text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
     text.colour = FONT_COLOUR
     text.isShadowed = true
 
     local shadow = ui.Sprite.new(layer)
     shadow:SetPos(
-        math.floor(position.x + 59 + OFFSET_POSITION_X),
-        math.floor(position.y + 3 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(59) + OFFSET_POSITION_X),
+        math.floor(position.y + scaleToFactor(3) + OFFSET_POSITION_Y)
     )
     shadow:SetSize(scaleToFactor(0), scaleToFactor(6))
 
     local sprite = ui.Sprite.new(layer)
     sprite:SetPos(
-        math.floor(position.x + 58 + OFFSET_POSITION_X),
-        math.floor(position.y + 2 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(58) + OFFSET_POSITION_X),
+        math.floor(position.y + scaleToFactor(2) + OFFSET_POSITION_Y)
     )
     sprite:SetSize(scaleToFactor(0), scaleToFactor(6))
 
@@ -624,8 +658,8 @@ local function setAbilityIndicatorPosition(indicator, position)
     )
 
     indicator.text:SetPos(
-        math.floor(position.x + 8 + OFFSET_POSITION_X),
-        math.floor(position.y + 14 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(8) + OFFSET_POSITION_X),
+        math.floor(position.y + scaleToFactor(14) + OFFSET_POSITION_Y)
     )
 
 end
@@ -647,8 +681,8 @@ local function setAbilitySpriteIndicatorPosition(indicator, position)
     )
 
     indicator.text:SetPos(
-        math.floor(position.x + 16 + OFFSET_POSITION_X),
-        math.floor(position.y + 4 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(16) + OFFSET_POSITION_X),
+        math.floor(position.y + scaleToFactor(4) + OFFSET_POSITION_Y)
     )
 
 end
@@ -664,8 +698,8 @@ local function setSpriteIndicatorPosition(indicator, position)
         math.floor(position.y + OFFSET_POSITION_Y)
     )
     indicator.text:SetPos(
-        math.floor(position.x + 1 + OFFSET_POSITION_X),
-        math.floor(position.y + 4 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(1) + OFFSET_POSITION_X),
+        math.floor(position.y + scaleToFactor(4) + OFFSET_POSITION_Y)
     )
 end
 
@@ -676,23 +710,23 @@ local function setMagicUpkeepIndicatorPosition(indicator, position)
     )
 
     indicator.text:SetPos(
-        math.floor(position.x + 9 + OFFSET_POSITION_X),
-        math.floor(position.y - 4 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(9) + OFFSET_POSITION_X),
+        math.floor(position.y - scaleToFactor(4) + OFFSET_POSITION_Y)
     )
 
     indicator.sprite:SetPos(
-        math.floor(position.x + 58 + OFFSET_POSITION_X),
-        math.floor(position.y + 2 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(58) + OFFSET_POSITION_X),
+        math.floor(position.y + scaleToFactor(2) + OFFSET_POSITION_Y)
     )
 
     indicator.shadow:SetPos(
-        math.floor(position.x + 59 + OFFSET_POSITION_X),
-        math.floor(position.y + 3 + OFFSET_POSITION_Y)
+        math.floor(position.x + scaleToFactor(59) + OFFSET_POSITION_X),
+        math.floor(position.y + scaleToFactor(3) + OFFSET_POSITION_Y)
     )
 end
 
 local CreateUI = function()
-    local gameArea = ui.Interfaces:GetComponent(id.Component.TOPLEVEL_V2__GAME_AREA)
+    local gameArea = ui.Interfaces:GetComponent(id.Component.TOPLEVEL_V2__PLUGIN_BUILD_LAYER_TOP)
     if not gameArea then
     log("Can't find game area")
     return
@@ -963,15 +997,19 @@ local CreateUI = function()
     local equippedAmmoSprite = createObjectSpriteIndicator(
         rangedGaugeLayer,
         GAUGE_COMPONENT_POSITIONS.ranged.equippedAmmo,
-        32,
-        32
+        scaleToFactor(32),
+        scaleToFactor(32)
     )
-    equippedAmmoSprite.style = "ranged"
-    equippedAmmoSprite.position = GAUGE_COMPONENT_POSITIONS.ranged.equippedAmmo
-    equippedAmmoSprite.positionKey = "equippedAmmoSprite"
-    equippedAmmoSprite.width = 32
-    equippedAmmoSprite.height = 32
-    table.insert(GAUGE_COMPONENTS, equippedAmmoSprite)
+    if equippedAmmoSprite then
+        equippedAmmoSprite.style = "ranged"
+        equippedAmmoSprite.position = GAUGE_COMPONENT_POSITIONS.ranged.equippedAmmo
+        equippedAmmoSprite.position.x = scaleToFactor(equippedAmmoSprite.position.x)
+        equippedAmmoSprite.position.y = scaleToFactor(equippedAmmoSprite.position.y)
+        equippedAmmoSprite.positionKey = "equippedAmmoSprite"
+        equippedAmmoSprite.width = scaleToFactor(32)
+        equippedAmmoSprite.height = scaleToFactor(32)
+        table.insert(GAUGE_COMPONENTS, equippedAmmoSprite)
+    end
 
     local splitSoul_ecb = createAbilityIndicator(
         rangedGaugeLayer,
@@ -1026,7 +1064,7 @@ local CreateUI = function()
     table.insert(GAUGE_COMPONENTS, bolgLetters)
 
     local perfectEquilibriumStacksText = ui.Text.new(rangedGaugeLayer)
-    perfectEquilibriumStacksText:SetSize(22, 24)
+    perfectEquilibriumStacksText:SetSize(scaleToFactor(22), scaleToFactor(24))
     perfectEquilibriumStacksText:MoveToFront()
     perfectEquilibriumStacksText.content = "0"
     perfectEquilibriumStacksText.font = LARGE_FONT
@@ -1218,10 +1256,12 @@ local CreateUI = function()
             positions.ranged.splitSoul
         )
 
-        setObjectSpriteIndicatorPosition(
-            equippedAmmoSprite,
-            positions.ranged.equippedAmmo
-        )
+        if equippedAmmoSprite then
+            setObjectSpriteIndicatorPosition(
+                equippedAmmoSprite,
+                positions.ranged.equippedAmmo
+            )
+        end
 
         setAbilityIndicatorPosition(
             deathsSwiftness,
@@ -1277,8 +1317,8 @@ local CreateUI = function()
         local layout = getRuneLayout(perfectEquilibriumActive)
 
     perfectEquilibriumStacksText:SetPos(
-        math.floor(layout.stacksText.x + OFFSET_POSITION_X + bolgLetters.position.x - 24),
-        math.floor(layout.stacksText.y + OFFSET_POSITION_Y + bolgLetters.position.y - 50)
+        math.floor(scaleToFactor(layout.stacksText.x) + OFFSET_POSITION_X + bolgLetters.position.x - scaleToFactor(24)),
+        math.floor(scaleToFactor(layout.stacksText.y) + OFFSET_POSITION_Y + bolgLetters.position.y - scaleToFactor(50))
     )
 
     end
@@ -1289,7 +1329,7 @@ local function beginMouseCapture()
     end
 
     local gameArea = ui.Interfaces:GetComponent(
-        id.Component.TOPLEVEL_V2__GAME_AREA
+        id.Component.TOPLEVEL_V2__PLUGIN_BUILD_LAYER_TOP
     )
 
     if not gameArea then
@@ -1399,6 +1439,51 @@ Event.SettingsLayerReady.Subscribe("openSettingsWindow", function(event)
     })
 end)
 
+local contentView
+Event.ContentLayerReady.Subscribe("openSettingsContentWindow", function(event)
+     if contentView then contentView:Destroy() end
+
+     local parent = event.component
+
+    contentView = prettyui.SimpleView.new(parent, {
+        width = parent.width,
+        height = parent.height,
+    })
+
+  local tabs = contentView:AddTabs({ "General", "Necromancy", "Magic", "Melee", "Ranged" }, { height = -20, heightAnchor = 1.0 })
+
+  local generalPage = tabs:GetPage(1)
+  local necromancyPage = tabs:GetPage(2)
+  local magicPage = tabs:GetPage(3)
+  local meleePage = tabs:GetPage(4)
+  local rangedPage = tabs:GetPage(5)
+
+  -- Page: General
+    generalSettings.Create(generalPage, {
+        setOffsetX = function(value)
+            OFFSET_POSITION_X = value
+        end,
+
+        setOffsetY = function(value)
+            OFFSET_POSITION_Y = value
+        end,
+
+        updateOverlayPositions = updateOverlayPositions,
+    })
+        
+    necromancySettings.Create(necromancyPage)
+    magicSettings.Create(magicPage)
+    meleeSettings.Create(meleePage)
+    rangedSettings.Create(rangedPage, {
+        setActiveRuneColour = function(colour)
+            updateBOLGLetters(
+                events.playerData.ranged.perfectEquilibrium.stacks,
+                events.playerData.ranged.perfectEquilibrium.active == 1
+            )
+        end,
+    })
+end)
+
 local function updateGaugeVisibility()
     necromancyGaugeLayer.hidden = true
     magicGaugeLayer.hidden = true
@@ -1445,8 +1530,8 @@ end
 local function updateMagicUpkeepIndicator(indicator, upkeep)
     indicator.shadow.sprite = overlaySprites.utility.bar
     indicator.sprite.sprite = overlaySprites.utility.bar
-    indicator.sprite:SetSize(upkeep.remainingDuration * 2.25, 3)
-    indicator.shadow:SetSize(upkeep.remainingDuration * 2.25, 3)
+    indicator.sprite:SetSize(scaleToFactor(upkeep.remainingDuration * 2.25), scaleToFactor(3))
+    indicator.shadow:SetSize(scaleToFactor(upkeep.remainingDuration * 2.25), scaleToFactor(3))
     indicator.shadow.colour = ABILITY_SHADOW_COLOUR
     if upkeep.name == "Blood Tithe" then
         indicator.sprite.colour = BLOOD_TITHE_COLOUR
@@ -1458,6 +1543,7 @@ local function updateMagicUpkeepIndicator(indicator, upkeep)
         indicator.sprite.colour = ESSENCE_CORRUPTION_COLOUR
     end
     indicator.text.content = tostring(ticksToSeconds(upkeep.remainingDuration) .. " (" .. tostring(upkeep.stacks) .. ")")
+    indicator.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
     indicator.text.colour = FONT_COLOUR
     if upkeep.remainingDuration <= 16 and math.floor(upkeep.remainingDuration) % 2 == 0 then
         indicator.text.colour = EXPIRING_COLOUR
@@ -1511,8 +1597,19 @@ local function updateOverlays()
         meleeGaugeLayer.hidden = true
      end
 
+    if playerData.viewingWorldMap == true then
+        necromancyGaugeLayer.hidden = true
+        magicGaugeLayer.hidden = true
+        rangedGaugeLayer.hidden = true
+        meleeGaugeLayer.hidden = true
+     end
+
     if necromancySettings.componentVisibility["show-death-grasp"] then 
         deathGrasp.layer.hidden = false
+        deathGrasp.backdrop:SetSize(scaleToFactor(40), scaleToFactor(40))
+        deathGrasp.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        deathGrasp.shadow:SetSize(scaleToFactor(40), scaleToFactor(40))
+        deathGrasp.text:SetSize(scaleToFactor(22), scaleToFactor(15))
         if necromancy.deathGrasp.active == 1
             then 
                 deathGrasp.sprite.sprite = overlaySprites.necromancy.death_grasp.active
@@ -1529,7 +1626,7 @@ local function updateOverlays()
                 deathGrasp.text.colour = COOLDOWN_COLOUR
             else
                 deathGrasp.sprite.sprite = overlaySprites.necromancy.death_grasp.active
-                deathGrasp.text.font = SMALL_FONT
+                deathGrasp.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 deathGrasp.text.content = READY_TEXT
                 deathGrasp.text.colour = READY_COLOUR
         end
@@ -1539,7 +1636,10 @@ local function updateOverlays()
 
     if necromancySettings.componentVisibility["show-death-essence"] then 
         deathEssence.layer.hidden = false
-        
+        deathEssence.backdrop:SetSize(scaleToFactor(40), scaleToFactor(40))
+        deathEssence.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        deathEssence.shadow:SetSize(scaleToFactor(40), scaleToFactor(40))
+        deathEssence.text:SetSize(scaleToFactor(22), scaleToFactor(15))
         if necromancy.deathEssence.active == 1
             then 
                 deathEssence.sprite.sprite = overlaySprites.necromancy.death_essence.active
@@ -1556,7 +1656,7 @@ local function updateOverlays()
                 deathEssence.text.colour = COOLDOWN_COLOUR
             else
                 deathEssence.sprite.sprite = overlaySprites.necromancy.death_essence.active
-                deathEssence.text.font = SMALL_FONT
+                deathEssence.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 deathEssence.text.content = READY_TEXT
                 deathEssence.text.colour = READY_COLOUR
         end
@@ -1566,6 +1666,10 @@ local function updateOverlays()
 
     if necromancySettings.componentVisibility["show-soul-crush"] then 
         soulCrush.layer.hidden = false
+        soulCrush.backdrop:SetSize(scaleToFactor(40), scaleToFactor(40))
+        soulCrush.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        soulCrush.shadow:SetSize(scaleToFactor(40), scaleToFactor(40))
+        soulCrush.text:SetSize(scaleToFactor(22), scaleToFactor(15))
         if necromancy.soulCrush.active == 1
             then 
                 soulCrush.sprite.sprite = overlaySprites.necromancy.soul_crush.active
@@ -1582,7 +1686,7 @@ local function updateOverlays()
                 soulCrush.text.colour = COOLDOWN_COLOUR
             else
                 soulCrush.sprite.sprite = overlaySprites.necromancy.soul_crush.active
-                soulCrush.text.font = SMALL_FONT
+                soulCrush.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 soulCrush.text.content = READY_TEXT
                 soulCrush.text.colour = READY_COLOUR
         end
@@ -1593,6 +1697,10 @@ local function updateOverlays()
     -- Conjure Undead Army
     if necromancySettings.componentVisibility["show-conjures"] then 
         conjureUndeadArmy.layer.hidden = false
+        conjureUndeadArmy.backdrop:SetSize(scaleToFactor(40), scaleToFactor(40))
+        conjureUndeadArmy.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        conjureUndeadArmy.shadow:SetSize(scaleToFactor(40), scaleToFactor(40))
+        conjureUndeadArmy.text:SetSize(scaleToFactor(22), scaleToFactor(15))
 
         local conjures = necromancy.conjures
         local lowestDuration = getLowestConjureDuration(conjures)
@@ -1628,6 +1736,10 @@ local function updateOverlays()
 
     if necromancySettings.componentVisibility["show-living-death"] then 
         livingDeath.layer.hidden = false
+        livingDeath.backdrop:SetSize(scaleToFactor(40), scaleToFactor(40))
+        livingDeath.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        livingDeath.shadow:SetSize(scaleToFactor(40), scaleToFactor(40))
+        livingDeath.text:SetSize(scaleToFactor(22), scaleToFactor(15))
         if necromancy.livingDeath.active == 1
             then 
                 setAbilityIndicatorSprite(
@@ -1653,7 +1765,7 @@ local function updateOverlays()
                     overlaySprites.necromancy.living_death.active,
                     overlaySprites.utility.shadow
                 )
-                livingDeath.text.font = SMALL_FONT
+                livingDeath.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 livingDeath.text.content = READY_TEXT
                 livingDeath.text.colour = READY_COLOUR
         end
@@ -1664,6 +1776,7 @@ local function updateOverlays()
     -- Residual Soul Stacks
     if necromancySettings.componentVisibility["show-residual-souls"] then 
         residualSoulsStacks.layer.hidden = false
+        residualSoulsStacks.sprite:SetSize(scaleToFactor(132), scaleToFactor(24))
         if necromancy.residualSoulStacks == 0 then
                 residualSoulsStacks.sprite.sprite = overlaySprites.necromancy.souls.zero
         elseif necromancy.residualSoulStacks == 1 then
@@ -1684,6 +1797,7 @@ local function updateOverlays()
     -- Necrosis Stacks
     if necromancySettings.componentVisibility["show-necrosis-stacks"] then 
         necrosisStacks.layer.hidden = false
+        necrosisStacks.sprite:SetSize(scaleToFactor(132), scaleToFactor(20))
         if necromancy.necrosisStacks == 0 then
                 necrosisStacks.sprite.sprite = overlaySprites.necromancy.necrosis.zero
         elseif necromancy.necrosisStacks == 2 then
@@ -1705,6 +1819,7 @@ local function updateOverlays()
 
     if necromancySettings.componentVisibility["show-bloat"] then
         bloat.layer.hidden = false
+        bloat.sprite:SetSize(scaleToFactor(132), scaleToFactor(24))
 
         if necromancy.bloat.active then
             if necromancy.bloat.remainingDuration < 1 then
@@ -1744,6 +1859,7 @@ local function updateOverlays()
     -- Invoke Death
     if necromancySettings.componentVisibility["show-invoke-death"] then 
         invokeDeath.layer.hidden = false
+        invokeDeath.sprite:SetSize(scaleToFactor(24), scaleToFactor(21))
         if necromancy.incantations.invokeDeath.active == 1 then
             invokeDeath.sprite.sprite = overlaySprites.necromancy.incantations.invokeDeath.active
         else 
@@ -1756,6 +1872,8 @@ local function updateOverlays()
     -- Threads of Fate
     if necromancySettings.componentVisibility["show-threads-of-fate"] then 
         threadsOfFate.layer.hidden = false
+        threadsOfFate.sprite:SetSize(scaleToFactor(24), scaleToFactor(21))
+        threadsOfFate.text:SetSize(scaleToFactor(22), scaleToFactor(15))
         if necromancy.incantations.threadsOfFate.active == 1 then
             threadsOfFate.sprite.sprite = overlaySprites.necromancy.incantations.threadsOfFate.active
             threadsOfFate.text.content = tostring(ticksToSeconds(events.playerData.necromancy.incantations.threadsOfFate.remainingDuration))
@@ -1777,6 +1895,8 @@ local function updateOverlays()
     -- Split Soul
     if necromancySettings.componentVisibility["show-split-soul"] then 
         splitSoul.layer.hidden = false
+        splitSoul.sprite:SetSize(scaleToFactor(24), scaleToFactor(21))
+        splitSoul.text:SetSize(scaleToFactor(22), scaleToFactor(15))
         if necromancy.incantations.splitSoul.active == 1 then
             splitSoul.sprite.sprite = overlaySprites.necromancy.incantations.splitSoul.active
             splitSoul.text.content = tostring(ticksToSeconds(events.playerData.necromancy.incantations.splitSoul.remainingDuration))
@@ -1799,6 +1919,9 @@ local function updateOverlays()
     -- Sunshine
     if magicSettings.componentVisibility["show-sunshine"] then 
         sunshine.layer.hidden = false
+        sunshine.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        sunshine.shadow:SetSize(scaleToFactor(0), scaleToFactor(6))
+        sunshine.text:SetSize(scaleToFactor(28), scaleToFactor(16))
         if magic.sunshine.active == 1
             then 
                 if ultimates.greaterSunshineUnlocked == 1 then
@@ -1851,7 +1974,7 @@ local function updateOverlays()
                         overlaySprites.utility.shadow
                     )
                 end
-                sunshine.text.font = SMALL_FONT
+                sunshine.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 sunshine.text.content = READY_TEXT
                 sunshine.text.colour = READY_COLOUR
         end
@@ -1862,6 +1985,9 @@ local function updateOverlays()
     -- Tsunami
     if magicSettings.componentVisibility["show-tsunami"] then 
         tsunami.layer.hidden = false
+        tsunami.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        tsunami.shadow:SetSize(scaleToFactor(0), scaleToFactor(6))
+        tsunami.text:SetSize(scaleToFactor(28), scaleToFactor(16))
         if magic.tsunami.active == 1
             then 
                 setAbilityIndicatorSprite(
@@ -1890,7 +2016,7 @@ local function updateOverlays()
                     overlaySprites.magic.tsunami.active,
                     overlaySprites.utility.shadow
                 )
-                tsunami.text.font = SMALL_FONT
+                tsunami.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 tsunami.text.content = READY_TEXT
                 tsunami.text.colour = READY_COLOUR
         end
@@ -1901,6 +2027,9 @@ local function updateOverlays()
     -- Runic Charge
     if magicSettings.componentVisibility["show-runic-charge"] then 
         runicCharge.layer.hidden = false
+        runicCharge.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        runicCharge.shadow:SetSize(scaleToFactor(0), scaleToFactor(6))
+        runicCharge.text:SetSize(scaleToFactor(28), scaleToFactor(16))
         if magic.runicCharge.active == 1
             then 
                 setAbilityIndicatorSprite(
@@ -1929,7 +2058,7 @@ local function updateOverlays()
                     overlaySprites.magic.runicCharge.active,
                     overlaySprites.utility.shadow
                 )
-                runicCharge.text.font = SMALL_FONT
+                runicCharge.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 runicCharge.text.content = READY_TEXT
                 runicCharge.text.colour = READY_COLOUR
         end
@@ -1939,6 +2068,8 @@ local function updateOverlays()
 
     if magicSettings.componentVisibility["show-soulfire"] then 
         soulfire.layer.hidden = false
+        soulfire.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        soulfire.text:SetSize(scaleToFactor(22), scaleToFactor(15))
         if magic.soulfire.active == 1
             then 
                 soulfire.sprite.sprite = overlaySprites.magic.soulfire.active
@@ -1955,7 +2086,7 @@ local function updateOverlays()
                 soulfire.text.colour = COOLDOWN_COLOUR
             else
                 soulfire.sprite.sprite = overlaySprites.magic.soulfire.active
-                soulfire.text.font = SMALL_FONT
+                soulfire.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 soulfire.text.content = READY_TEXT
                 soulfire.text.colour = READY_COLOUR
         end
@@ -1965,6 +2096,8 @@ local function updateOverlays()
 
     if magicSettings.componentVisibility["show-instability"] then 
         instability.layer.hidden = false
+        instability.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        instability.text:SetSize(scaleToFactor(22), scaleToFactor(15))
         if magic.instability.active == 1
             then 
                 instability.sprite.sprite = overlaySprites.magic.instability.active
@@ -1981,7 +2114,7 @@ local function updateOverlays()
                 instability.text.colour = COOLDOWN_COLOUR
             else
                 instability.sprite.sprite = overlaySprites.magic.instability.active
-                instability.text.font = SMALL_FONT
+                instability.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 instability.text.content = READY_TEXT
                 instability.text.colour = READY_COLOUR
         end
@@ -1991,36 +2124,49 @@ local function updateOverlays()
 
     if magicSettings.componentVisibility["show-active-spell"] and magic.activeSpell and magic.activeSpell.icon then
         activeSpellSprite.layer.hidden = false
+        activeSpellSprite.sprite:SetSize(scaleToFactor(24),scaleToFactor(21))
         activeSpellSprite.sprite.sprite = id.Sprite[magic.activeSpell.icon]
     else
         activeSpellSprite.layer.hidden = true
     end
 
     if magicSettings.componentVisibility["show-blood-tithe"] then
+        bloodTithe.layer.hidden = false
         updateMagicUpkeepIndicator(
             bloodTithe,
             magic.upkeep.blood_tithe
         )
+    else
+        bloodTithe.layer.hidden = true
     end
 
     if magicSettings.componentVisibility["show-incite-fear"] then
+        inciteFear.layer.hidden = false
         updateMagicUpkeepIndicator(
             inciteFear,
             magic.upkeep.incite_fear
         )
+    else
+        inciteFear.layer.hidden = true
     end
 
     if magicSettings.componentVisibility["show-essence-corruption"] then
+        essenceCorruption.layer.hidden = false
         updateMagicUpkeepIndicator(
             essenceCorruption,
-            magic.upkeep.essence_corruption
+        magic.upkeep.essence_corruption
         )
+    else
+        essenceCorruption.layer.hidden = true
     end
 
     -- Ranged Gauge
 
     if rangedSettings.componentVisibility["show-crystal-rain"] then 
         crystalRain.layer.hidden = false
+        crystalRain.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        crystalRain.text:SetSize(scaleToFactor(22), scaleToFactor(15))
+
         if ranged.crystalRain.active == 1
             then 
                 crystalRain.sprite.sprite = overlaySprites.ranged.crystal_rain.active
@@ -2037,7 +2183,7 @@ local function updateOverlays()
                 crystalRain.text.colour = COOLDOWN_COLOUR
             else
                 crystalRain.sprite.sprite = overlaySprites.ranged.crystal_rain.active
-                crystalRain.text.font = SMALL_FONT
+                crystalRain.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 crystalRain.text.content = READY_TEXT
                 crystalRain.text.colour = READY_COLOUR
         end
@@ -2047,6 +2193,8 @@ local function updateOverlays()
 
     if rangedSettings.componentVisibility["show-split-soul"] then 
         splitSoul_ecb.layer.hidden = false
+        splitSoul_ecb.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        splitSoul_ecb.text:SetSize(scaleToFactor(22), scaleToFactor(15))
         if ranged.splitSoul.active == 1
             then 
                 splitSoul_ecb.sprite.sprite = overlaySprites.ranged.split_soul.splitsoul
@@ -2063,7 +2211,7 @@ local function updateOverlays()
                 splitSoul_ecb.text.colour = COOLDOWN_COLOUR
             else
                 splitSoul_ecb.sprite.sprite = overlaySprites.ranged.split_soul.active
-                splitSoul_ecb.text.font = SMALL_FONT
+                splitSoul_ecb.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 splitSoul_ecb.text.content = READY_TEXT
                 splitSoul_ecb.text.colour = READY_COLOUR
         end
@@ -2074,33 +2222,36 @@ local function updateOverlays()
     -- The nil checks are necessary as the ammo does not update immediately
     -- but rather, updates on the first game tick. So the first check returns
     -- and every subsequent check works
-    if rangedSettings.componentVisibility["show-equipped-ammo"] then
-        equippedAmmoSprite.layer.hidden = false
-        local worn = Inventory.Find(config.Inv.WORN)
-        local wornObj = worn:GetSlot(14)
+    if equippedAmmoSprite then
+        if rangedSettings.componentVisibility["show-equipped-ammo"] then
+            equippedAmmoSprite.layer.hidden = false
+            equippedAmmoSprite.sprite:SetSize(scaleToFactor(32), scaleToFactor(32))
+            local worn = Inventory.Find(config.Inv.WORN)
+            local wornObj = worn:GetSlot(14)
 
-        if wornObj and wornObj.obj then
-            if wornObj.obj.configName:find("ARROW", 1, true) then
-                -- Every stack of 5 is packed for arrows, at least that I saw
-                local AMMO_STACK_ID = tonumber(AMMO_ID) + 4
-                equippedAmmoSprite.sprite:SetAssociatedObject(AMMO_STACK_ID)
-                equippedAmmoSprite.text.content = AMMO_DISPLAY_NAME or string.sub(AMMO_NAME, 1, 3)
-            elseif wornObj.obj.configName:find("BOLT", 1, true) then 
-                -- The same is not true of Bolts.
-                local AMMO_STACK_ID = tonumber(AMMO_ID)
-                equippedAmmoSprite.sprite:SetAssociatedObject(AMMO_STACK_ID)
-                equippedAmmoSprite.text.content = AMMO_DISPLAY_NAME or string.sub(AMMO_NAME, 1, 3)
-            elseif wornObj.obj.configName:find("QUIVER", 1, true) then
-                -- If we have a quiver equipped, report the currently cycled ammo instead.
-                local QUIVER_AMMO_ID = tonumber(AMMO_ID)
-                if QUIVER_AMMO_ID == nil then return end
-                QUIVER_AMMO_ID = QUIVER_AMMO_ID + 4
-                equippedAmmoSprite.sprite:SetAssociatedObject(QUIVER_AMMO_ID)
-                equippedAmmoSprite.text.content = AMMO_DISPLAY_NAME or string.sub(AMMO_NAME, 1, 3)
+            if wornObj and wornObj.obj then
+                if wornObj.obj.configName:find("ARROW", 1, true) then
+                    -- Every stack of 5 is packed for arrows, at least that I saw
+                    local AMMO_STACK_ID = tonumber(AMMO_ID) + 4
+                    equippedAmmoSprite.sprite:SetAssociatedObject(AMMO_STACK_ID)
+                    equippedAmmoSprite.text.content = AMMO_DISPLAY_NAME or string.sub(AMMO_NAME, 1, 3)
+                elseif wornObj.obj.configName:find("BOLT", 1, true) then 
+                    -- The same is not true of Bolts.
+                    local AMMO_STACK_ID = tonumber(AMMO_ID)
+                    equippedAmmoSprite.sprite:SetAssociatedObject(AMMO_STACK_ID)
+                    equippedAmmoSprite.text.content = AMMO_DISPLAY_NAME or string.sub(AMMO_NAME, 1, 3)
+                elseif wornObj.obj.configName:find("QUIVER", 1, true) then
+                    -- If we have a quiver equipped, report the currently cycled ammo instead.
+                    local QUIVER_AMMO_ID = tonumber(AMMO_ID)
+                    if QUIVER_AMMO_ID == nil then return end
+                    QUIVER_AMMO_ID = QUIVER_AMMO_ID
+                    equippedAmmoSprite.sprite:SetAssociatedObject(QUIVER_AMMO_ID)
+                    equippedAmmoSprite.text.content = AMMO_DISPLAY_NAME or string.sub(AMMO_NAME, 1, 3)
+                end
             end
+        else
+            equippedAmmoSprite.layer.hidden = true
         end
-    else
-        equippedAmmoSprite.layer.hidden = true
     end
 
     if magicSettings.componentVisibility["show-active-spell"] and magic.activeSpell and magic.activeSpell.icon then
@@ -2113,6 +2264,9 @@ local function updateOverlays()
     -- Death's Swiftness
     if rangedSettings.componentVisibility["show-deaths-swiftness"] then 
         deathsSwiftness.layer.hidden = false
+        deathsSwiftness.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        deathsSwiftness.shadow:SetSize(scaleToFactor(0), scaleToFactor(6))
+        deathsSwiftness.text:SetSize(scaleToFactor(28), scaleToFactor(16))
         if ranged.deathsSwiftness.active == 1
             then 
                 if ultimates.greaterDeathsSwiftnessUnlocked == 1 then
@@ -2165,7 +2319,7 @@ local function updateOverlays()
                         overlaySprites.utility.shadow
                     )
                 end
-                deathsSwiftness.text.font = SMALL_FONT
+                deathsSwiftness.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 deathsSwiftness.text.content = READY_TEXT
                 deathsSwiftness.text.colour = READY_COLOUR
         end
@@ -2176,6 +2330,9 @@ local function updateOverlays()
     -- Searing Winds
     if rangedSettings.componentVisibility["show-searing-winds"] then 
         searingWinds.layer.hidden = false
+        searingWinds.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        searingWinds.shadow:SetSize(scaleToFactor(0), scaleToFactor(6))
+        searingWinds.text:SetSize(scaleToFactor(28), scaleToFactor(16))
         if ranged.searingWinds.active == 1
             then 
                 setAbilityIndicatorSprite(
@@ -2204,7 +2361,7 @@ local function updateOverlays()
                     overlaySprites.ranged.searing_winds.active,
                     overlaySprites.utility.shadow
                 )
-                searingWinds.text.font = SMALL_FONT
+                searingWinds.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 searingWinds.text.content = READY_TEXT
                 searingWinds.text.colour = READY_COLOUR
         end
@@ -2215,6 +2372,9 @@ local function updateOverlays()
     -- Shadow Imbued
     if rangedSettings.componentVisibility["show-shadow-imbued"] then 
         shadowImbued.layer.hidden = false
+        shadowImbued.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        shadowImbued.shadow:SetSize(scaleToFactor(0), scaleToFactor(6))
+        shadowImbued.text:SetSize(scaleToFactor(28), scaleToFactor(16))
         if ranged.shadowImbued.active == 1
             then 
                 setAbilityIndicatorSprite(
@@ -2243,7 +2403,7 @@ local function updateOverlays()
                     overlaySprites.ranged.shadow_imbued.active,
                     overlaySprites.utility.shadow
                 )
-                shadowImbued.text.font = SMALL_FONT
+                shadowImbued.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 shadowImbued.text.content = READY_TEXT
                 shadowImbued.text.colour = READY_COLOUR
         end
@@ -2254,7 +2414,10 @@ local function updateOverlays()
     -- Perfect Equilibrium
     if rangedSettings.componentVisibility["show-perfect-equilibrium"] then 
         perfectEquilibrium.layer.hidden = false
-        perfectEquilibriumStacksText.hidden = false
+        perfectEquilibrium.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        perfectEquilibrium.shadow:SetSize(scaleToFactor(0), scaleToFactor(6))
+        perfectEquilibrium.text:SetSize(scaleToFactor(28), scaleToFactor(16))
+        perfectEquilibrium.text.font = LARGE_FONT
         updateBOLGLetters(
             ranged.perfectEquilibrium.stacks,
             ranged.perfectEquilibrium.active == 1
@@ -2282,11 +2445,15 @@ local function updateOverlays()
                 )
                 perfectEquilibrium.text.content = ""
         end
-
-        perfectEquilibriumStacksText.content =
-            tostring(ranged.perfectEquilibrium.stacks)
     else 
         perfectEquilibrium.layer.hidden = true
+    end
+
+    if rangedSettings.componentVisibility["show-perfect-equilibrium-stacks"] then
+        perfectEquilibriumStacksText.hidden = false
+        perfectEquilibriumStacksText.content =
+            tostring(ranged.perfectEquilibrium.stacks)
+    else
         perfectEquilibriumStacksText.hidden = true
     end
 
@@ -2294,14 +2461,17 @@ local function updateOverlays()
     local layout = getRuneLayout(perfectEquilibriumActive)
 
     perfectEquilibriumStacksText:SetPos(
-        math.floor(layout.stacksText.x + OFFSET_POSITION_X + bolgLetters.position.x - 24),
-        math.floor(layout.stacksText.y + OFFSET_POSITION_Y + bolgLetters.position.y - 50)
+        math.floor(scaleToFactor(layout.stacksText.x) + OFFSET_POSITION_X + bolgLetters.position.x - scaleToFactor(24)),
+        math.floor(scaleToFactor(layout.stacksText.y) + OFFSET_POSITION_Y + bolgLetters.position.y - scaleToFactor(50))
     )
 
 
     -- MELEE COMPONENTS
     if meleeSettings.componentVisibility["show-blackhole"] then 
         blackhole.layer.hidden = false
+        blackhole.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        blackhole.shadow:SetSize(scaleToFactor(0), scaleToFactor(6))
+        blackhole.text:SetSize(scaleToFactor(28), scaleToFactor(16))
         if melee.blackhole.active == 1
             then 
                 blackhole.sprite.sprite = overlaySprites.melee.blackhole.active
@@ -2318,7 +2488,7 @@ local function updateOverlays()
                 blackhole.text.colour = COOLDOWN_COLOUR
             else
                 blackhole.sprite.sprite = overlaySprites.melee.blackhole.active
-                blackhole.text.font = SMALL_FONT
+                blackhole.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 blackhole.text.content = READY_TEXT
                 blackhole.text.colour = READY_COLOUR
         end
@@ -2328,6 +2498,8 @@ local function updateOverlays()
 
     if meleeSettings.componentVisibility["show-igneous-showdown"] then 
         igneousShowdown.layer.hidden = false
+        igneousShowdown.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        igneousShowdown.text:SetSize(scaleToFactor(28), scaleToFactor(16))
         if melee.igneousShowdown.active == 1
             then 
                 igneousShowdown.sprite.sprite = overlaySprites.melee.igneous_showdown.active
@@ -2344,7 +2516,7 @@ local function updateOverlays()
                 igneousShowdown.text.colour = COOLDOWN_COLOUR
             else
                 igneousShowdown.sprite.sprite = overlaySprites.melee.igneous_showdown.active
-                igneousShowdown.text.font = SMALL_FONT
+                igneousShowdown.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 igneousShowdown.text.content = READY_TEXT
                 igneousShowdown.text.colour = READY_COLOUR
         end
@@ -2354,6 +2526,8 @@ local function updateOverlays()
 
     if meleeSettings.componentVisibility["show-bloodlust"] then 
         bloodlust.layer.hidden = false
+        bloodlust.sprite:SetSize(scaleToFactor(20), scaleToFactor(20))
+        bloodlust.text.font = MEDIUM_FONT
         if melee.bloodlust.stacks > 3
             then 
                 bloodlust.sprite.sprite = id.Sprite["BUFF_ICON_MELEE_BLOODLUST"]
@@ -2372,6 +2546,11 @@ local function updateOverlays()
 
     if meleeSettings.componentVisibility["show-chaos-roar"] then 
         chaosRoar.layer.hidden = false
+        chaosRoar.backdrop:SetSize(scaleToFactor(40), scaleToFactor(40))
+        chaosRoar.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        chaosRoar.shadow:SetSize(scaleToFactor(40), scaleToFactor(40))
+        chaosRoar.text:SetSize(scaleToFactor(28), scaleToFactor(16))
+        chaosRoar.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
         if melee.chaosRoar.active == 1
             then 
                 setAbilityIndicatorSprite(
@@ -2400,7 +2579,7 @@ local function updateOverlays()
                     overlaySprites.melee.chaos_roar.active,
                     overlaySprites.utility.shadow
                 )
-                chaosRoar.text.font = SMALL_FONT
+                chaosRoar.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 chaosRoar.text.content = READY_TEXT
                 chaosRoar.text.colour = READY_COLOUR
         end
@@ -2410,6 +2589,11 @@ local function updateOverlays()
 
     if meleeSettings.componentVisibility["show-meteor-strike"] then 
         meteorStrike.layer.hidden = false
+        meteorStrike.backdrop:SetSize(scaleToFactor(40), scaleToFactor(40))
+        meteorStrike.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        meteorStrike.shadow:SetSize(scaleToFactor(40), scaleToFactor(40))
+        meteorStrike.text:SetSize(scaleToFactor(28), scaleToFactor(16))
+        meteorStrike.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
         if melee.meteorStrike.active == 1
             then 
                 setAbilityIndicatorSprite(
@@ -2438,7 +2622,7 @@ local function updateOverlays()
                     overlaySprites.melee.meteor_strike.active,
                     overlaySprites.utility.shadow
                 )
-                meteorStrike.text.font = SMALL_FONT
+                meteorStrike.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 meteorStrike.text.content = READY_TEXT
                 meteorStrike.text.colour = READY_COLOUR
         end
@@ -2448,6 +2632,11 @@ local function updateOverlays()
 
     if meleeSettings.componentVisibility["show-berserk"] then 
         berserk.layer.hidden = false
+        berserk.backdrop:SetSize(scaleToFactor(40), scaleToFactor(40))
+        berserk.sprite:SetSize(scaleToFactor(40), scaleToFactor(40))
+        berserk.shadow:SetSize(scaleToFactor(40), scaleToFactor(40))
+        berserk.text:SetSize(scaleToFactor(28), scaleToFactor(16))
+        berserk.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
         if melee.berserk.active == 1
             then 
                 setAbilityIndicatorSprite(
@@ -2476,7 +2665,7 @@ local function updateOverlays()
                     overlaySprites.melee.berserk.active,
                     overlaySprites.utility.shadow
                 )
-                berserk.text.font = SMALL_FONT
+                berserk.text.font = SMALL_FONT or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
                 berserk.text.content = READY_TEXT
                 berserk.text.colour = READY_COLOUR
         end
@@ -2521,8 +2710,8 @@ local function updateOverlays()
                 local mousePosition = getMousePosition()
 
                 if mousePosition then
-                    OFFSET_POSITION_X = mousePosition.x
-                    OFFSET_POSITION_Y = mousePosition.y
+                    OFFSET_POSITION_X = mouseToUI(mousePosition.x)
+                    OFFSET_POSITION_Y = mouseToUI(mousePosition.y)
 
                     updateOverlayPositions()
                 end
@@ -2545,98 +2734,98 @@ local function updateOverlays()
     end
 
 
-    -- Allow repositioning individual gauge components.
-    if Mouse.IsAvailable()
-        and Keyboard.IsAvailable()
-        and not POSITION_LOCKED
-        and COMPONENT_EDITING
-    then
-        local shiftDown = Keyboard.IsShiftDown()
-        local ctrlDown = Keyboard.IsControlDown()
-        local altDown = Keyboard.IsAltDown()
+-- Allow repositioning individual gauge components.
+if Mouse.IsAvailable()
+    and Keyboard.IsAvailable()
+    and not POSITION_LOCKED
+    and COMPONENT_EDITING
+then
+    local shiftDown = Keyboard.IsShiftDown()
+    local ctrlDown = Keyboard.IsControlDown()
+    local altDown = Keyboard.IsAltDown()
 
-        if shiftDown and ctrlDown then
-            if not mouseCaptureComponent then
-                if not beginMouseCapture() then
-                    return
-                end
+    if shiftDown and ctrlDown then
+        if not mouseCaptureComponent then
+            if not beginMouseCapture() then
+                return
             end
+        end
 
-            local mousePosition = getMousePosition()
+        -- Must be in the same coordinate system as component positions.
+        local mousePosition = getMousePosition()
 
-            if mousePosition then
-                if draggedComponent == nil then
-                    draggedComponent = getHoveredComponent(mousePosition)
-
-                    if draggedComponent then
-                        local position = draggedComponent.position
-
-                        local componentX =
-                            position.x + OFFSET_POSITION_X
-
-                        local componentY =
-                            position.y + OFFSET_POSITION_Y
-
-                        dragOffsetX =
-                            mousePosition.x - componentX
-
-                        dragOffsetY =
-                            mousePosition.y - componentY
-                    end
-                end
+        if mousePosition then
+            if draggedComponent == nil then
+                draggedComponent = getHoveredComponent(mousePosition)
 
                 if draggedComponent then
                     local position = draggedComponent.position
 
-                    local newX =
+                    dragOffsetX =
                         mousePosition.x
+                        - position.x
                         - OFFSET_POSITION_X
-                        - dragOffsetX
 
-                    local newY =
+                    dragOffsetY =
                         mousePosition.y
+                        - position.y
                         - OFFSET_POSITION_Y
-                        - dragOffsetY
-
-                    if altDown then
-                        newX = snapToGrid(newX, 10)
-                        newY = snapToGrid(newY, 10)
-                    end
-
-                    position.x = newX
-                    position.y = newY
-
-                    updateOverlayPositions()
                 end
             end
-        else
+
             if draggedComponent then
                 local position = draggedComponent.position
 
-                settings.Set(
-                    draggedComponent.style
-                        .. "Settings.componentPositions."
-                        .. draggedComponent.positionKey
-                        .. ".x",
-                    position.x
-                )
+                local newX =
+                    mousePosition.x
+                    - OFFSET_POSITION_X
+                    - dragOffsetX
 
-                settings.Set(
-                    draggedComponent.style
-                        .. "Settings.componentPositions."
-                        .. draggedComponent.positionKey
-                        .. ".y",
-                    position.y
-                )
+                local newY =
+                    mousePosition.y
+                    - OFFSET_POSITION_Y
+                    - dragOffsetY
 
-                draggedComponent = nil
-                dragOffsetX = 0
-                dragOffsetY = 0
+                if altDown then
+                    newX = snapToGrid(newX, 10)
+                    newY = snapToGrid(newY, 10)
+                end
+
+                position.x = mouseToUI(newX)
+                position.y = mouseToUI(newY)
+
+                updateOverlayPositions()
             end
-
-            endMouseCapture()
         end
+    else
+        if draggedComponent then
+            local position = draggedComponent.position
+
+            settings.Set(
+                draggedComponent.style
+                    .. "Settings.componentPositions."
+                    .. draggedComponent.positionKey
+                    .. ".x",
+                position.x * RETINA_MONITOR
+
+            )
+
+            settings.Set(
+                draggedComponent.style
+                    .. "Settings.componentPositions."
+                    .. draggedComponent.positionKey
+                    .. ".y",
+                position.y * RETINA_MONITOR
+            )
+
+            draggedComponent = nil
+            dragOffsetX = 0
+            dragOffsetY = 0
+        end
+
+        endMouseCapture()
     end
+end
 
 end
 
@@ -2695,6 +2884,24 @@ settings.Subscribe(
 )
 
 settings.Subscribe(
+    "generalSettings.retinaMonitor",
+    function(value)
+        RETINA_MONITOR =  tonumber(value) or 1
+        updateOverlayPositions()
+        updateOverlays()
+    end
+)
+
+settings.Subscribe(
+    "generalSettings.scale",
+    function(value)
+        UI_SCALE = tonumber(value) or 1
+        updateOverlayPositions()
+        updateOverlays()
+    end
+)
+
+settings.Subscribe(
     "generalSettings.componentEditing",
     function(value)
         COMPONENT_EDITING = value
@@ -2718,21 +2925,33 @@ settings.Subscribe(
 settings.Subscribe(
     "fontSizes.largeFont",
     function(value)
-        LARGE_FONT = value
+        largeFontSetting = value
+        LARGE_FONT = supportedFonts[largeFontSetting]
+            or id.Font.NOTO_SANS_13PT_BOLD_OUTLINE
+        updateOverlayPositions()
+        updateOverlays()
     end
 )
 
 settings.Subscribe(
     "fontSizes.mediumFont",
     function(value)
-        MEDIUM_FONT = value
+        mediumFontSetting = value
+        MEDIUM_FONT = supportedFonts[mediumFontSetting]
+            or id.Font.NOTO_SANS_11PT_BOLD_OUTLINE
+        updateOverlayPositions()
+        updateOverlays()
     end
 )
 
 settings.Subscribe(
     "fontSizes.smallFont",
     function(value)
-        SMALL_FONT = value
+        smallFontSetting = value
+        SMALL_FONT = supportedFonts[smallFontSetting]
+            or id.Font.NOTO_SANS_09PT_REGULAR_OUTLINE
+        updateOverlayPositions()
+        updateOverlays()
     end
 )
 
@@ -2751,13 +2970,6 @@ settings.Subscribe(
 )
 
 settings.Subscribe(
-    "generalSettings.scale",
-    function(value)
-        UI_SCALE = value
-    end
-)
-
-settings.Subscribe(
     "generalSettings.displayTimeAs",
     function(value)
         DISPLAY_TIME_AS = value
@@ -2767,7 +2979,7 @@ settings.Subscribe(
 settings.Subscribe(
     "fontColours.durationText",
     function(colour)
-        FONT_COLOUR = colourToVector4(colour)
+        FONT_COLOUR = colourToVector4(colour, "0xFFFFFFFF")
 
         for _, text in ipairs(fontTexts) do
             text.colour = FONT_COLOUR
@@ -2778,28 +2990,28 @@ settings.Subscribe(
 settings.Subscribe(
     "fontColours.expiringText",
     function(colour)
-        EXPIRING_COLOUR = colourToVector4(colour)
+        EXPIRING_COLOUR = colourToVector4(colour, "0xF30B0BFF")
     end
 )
 
 settings.Subscribe(
     "fontColours.cooldownText",
     function(colour)
-        COOLDOWN_COLOUR = colourToVector4(colour)
+        COOLDOWN_COLOUR = colourToVector4(colour, "0xFFFFFFFF")
     end
 )
 
 settings.Subscribe(
     "fontColours.readyText",
     function(colour)
-        READY_COLOUR = colourToVector4(colour)
+        READY_COLOUR = colourToVector4(colour, "0xFFFFFFFF")
     end
 )
 
 settings.Subscribe(
     "uiColours.backdropColour",
     function(colour)
-        BACKDROP_COLOUR = colourToVector4(colour)
+        BACKDROP_COLOUR = colourToVector4(colour, "0xFFFFFF00")
 
         for _, backdrop in ipairs(backdrops) do
             backdrop.colour = BACKDROP_COLOUR
@@ -2810,7 +3022,7 @@ settings.Subscribe(
 settings.Subscribe(
     "uiColours.shadowColour",
     function(colour)
-        ABILITY_SHADOW_COLOUR = colourToVector4(colour)
+        ABILITY_SHADOW_COLOUR = colourToVector4(colour, "0x111111DD")
 
         for _, shadow in ipairs(abilityShadows) do
             shadow.colour = ABILITY_SHADOW_COLOUR
@@ -2821,25 +3033,30 @@ settings.Subscribe(
 settings.Subscribe(
     "uiColours.barColours.bloodTitheBar",
     function(colour)
-        local vector4Color = colourToVector4(colour)
+        local vector4Color = colourToVector4(colour, "0xF30B0BFF")
         BLOOD_TITHE_COLOUR = vector4Color
         magicUpkeepBars.bloodTithe.sprite.colour = vector4Color
     end
 )
 
 settings.Subscribe(
-    "uiColours.barColours.glacialEmbraceBar",
+    "uiColours.barColours.inciteFearBar",
     function(colour)
-        local vector4Color = colourToVector4(colour)
+
+        local vector4Color = colourToVector4(colour, "0x16D6E5FF")
         INCITE_FEAR_COLOUR = vector4Color
-        magicUpkeepBars.glacialEmbrace.sprite.colour = vector4Color
+
+        local bar = magicUpkeepBars.inciteFear
+        if bar and bar.sprite then
+            bar.sprite.colour = vector4Color
+        end
     end
 )
 
 settings.Subscribe(
     "uiColours.barColours.essenceCorruptionBar",
     function(colour)
-        local vector4Color = colourToVector4(colour)
+        local vector4Color = colourToVector4(colour, "0x16A127FF")
         ESSENCE_CORRUPTION_COLOUR = vector4Color
         magicUpkeepBars.essenceCorruption.sprite.colour = vector4Color
     end
@@ -2848,28 +3065,28 @@ settings.Subscribe(
 settings.Subscribe(
     "uiColours.runeColours.active",
     function(colour)
-        ACTIVE_RUNE_COLOUR = colourToVector4(colour)       
+        ACTIVE_RUNE_COLOUR = colourToVector4(colour, "0x70FF00FF")       
     end
 )
 
 settings.Subscribe(
     "uiColours.runeColours.activeShadow",
     function(colour)
-        ACTIVE_RUNE_SHADOW_COLOUR = colourToVector4(colour)
+        ACTIVE_RUNE_SHADOW_COLOUR = colourToVector4(colour, "0x100101FF")
     end
 )
 
 settings.Subscribe(
     "uiColours.runeColours.inactive",
     function(colour)
-        INACTIVE_RUNE_COLOUR = colourToVector4(colour)
+        INACTIVE_RUNE_COLOUR = colourToVector4(colour, "0x050012FF")
     end
 )
 
 settings.Subscribe(
     "uiColours.runeColours.inactiveShadow",
     function(colour)
-        INACTIVE_RUNE_SHADOW_COLOUR = colourToVector4(colour)
+        INACTIVE_RUNE_SHADOW_COLOUR = colourToVector4(colour, "0xC1BDAC89")
     end
 )
 
@@ -2884,14 +3101,21 @@ settings.Subscribe(
     "rangedSettings.componentVisibility.show-guthixian-runes",
     function(value)
         SHOW_RUNES = value
+        updateBOLGLetters(
+            events.playerData.ranged.perfectEquilibrium.stacks,
+            events.playerData.ranged.perfectEquilibrium.active == 1
+        )
     end
 )
-
   return {
     Destroy = function()
       if settingsView then
         settingsView:Destroy()
         settingsView = nil
+      end
+      if contentView then
+        contentView:Destroy()
+        contentView = nil
       end
     end,
   }

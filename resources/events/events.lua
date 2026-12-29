@@ -10,6 +10,7 @@ local spells = require("resources/data/spells")
 local events = {
     playerData = {
         inCombat = false,
+        viewingWorldMap = false,
         activeAspect = nil,
         combatStyle = nil,
         ultimates = {
@@ -746,10 +747,15 @@ local function handleLastAbilityUsed(event)
 
     -- Life Transfer
     if event.newValue == 48328 then
-        events.playerData.necromancy.conjures.skeletonWarrior.remainingDuration = events.playerData.necromancy.conjures.skeletonWarrior.remainingDuration + 35
-        events.playerData.necromancy.conjures.putridZombie.remainingDuration = events.playerData.necromancy.conjures.putridZombie.remainingDuration + 35
-        events.playerData.necromancy.conjures.vengefulGhost.remainingDuration = events.playerData.necromancy.conjures.vengefulGhost.remainingDuration + 35
-        events.playerData.necromancy.conjures.phantomGuardian.remainingDuration = events.playerData.necromancy.conjures.phantomGuardian.remainingDuration + 35
+        if events.playerData.necromancy.conjures.skeletonWarrior.remainingDuration == 0 then 
+            delayLifeTransfer = true
+        else 
+            delayLifeTransfer = false
+            events.playerData.necromancy.conjures.skeletonWarrior.remainingDuration = events.playerData.necromancy.conjures.skeletonWarrior.remainingDuration + 35
+            events.playerData.necromancy.conjures.putridZombie.remainingDuration = events.playerData.necromancy.conjures.putridZombie.remainingDuration + 35
+            events.playerData.necromancy.conjures.vengefulGhost.remainingDuration = events.playerData.necromancy.conjures.vengefulGhost.remainingDuration + 35
+            events.playerData.necromancy.conjures.phantomGuardian.remainingDuration = events.playerData.necromancy.conjures.phantomGuardian.remainingDuration + 35
+        end
     end
 
     -- Anima Charged abilities (SW/GSW, CB/GCB, Dragon Breath)
@@ -816,6 +822,15 @@ end
 -- Treats the player as 'Out of Combat' if they bank, so the gauge doesn't block the bank UI
 local function handleBank()
     events.playerData.inCombat = false
+end
+
+-- Treats the player as 'Out of Combat' if they open the World Map
+local function handleMap(event)
+    if event.newValue > 0 then
+        events.playerData.viewingWorldMap = true
+    else
+        events.playerData.viewingWorldMap = false
+    end
 end
 
 -- Any time the users updates their LASTCASTSPELL varp, do a lookup and set their
@@ -900,6 +915,7 @@ local VAR_TRANSMIT_HANDLERS = {
 
 
     BANK_TEMP = handleBank,
+    WORLDMAP_FOCUS = handleMap,
     LASTCASTSPELL = handleLastCastSpell,
 }
 
@@ -1067,6 +1083,7 @@ local CONJURE_DEFINITIONS = {
     },
 }
 
+local delayLifeTransfer = false
 -- The duration display always shows the conjure with the
 -- least duration remaining (aka: the oldest conjure).
 -- Because when that conjure dies, someone without COA
@@ -1086,6 +1103,11 @@ local function updateConjure(name, definition)
             definition.startVar,
             definition.endVar
         )
+
+        if delayLifeTransfer then 
+            remainingTicks = remainingTicks + 35 
+            delayLifeTransfer = false
+        end
 
         conjure.remainingDuration = math.max(0, remainingTicks)
 
